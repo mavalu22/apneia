@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Treino de apneia</title>
+<meta name="theme-color" content="#041b26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apneia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday training tool, calm and quiet, used lying down in low light
+   IDEA a freediving watch face: one big ring, aqua while breathing, coral while holding
+   PICTURE the live ring timer in a session; on Hoje the session drawn as a dive profile strip
+   COLOUR abyss #041b26 ground in both themes, aqua #43d6cc breathe, coral #ff7b5c hold, sun #ffd166 for warnings
+   TYPE Outfit for all text, tabular numerals for time
+   LAYOUT one-screen app: header, scrolling view, bottom tabs; one 680px column on wider screens */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+:root{--bg:#041b26;--s1:#082a3a;--s2:#0d3a4f;--line:#ffffff1f;--ink:#eaf7f6;--mute:#a3c6cb;--aq:#43d6cc;--co:#ff7b5c;--sun:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+.mute{color:var(--mute)}.small{font-size:14px}.num{font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--s2);cursor:pointer;font-weight:600;text-align:center}
+.btn.pri{background:var(--aq);color:#032028;border-color:transparent}.btn.hot{background:var(--co);color:#2a0b03;border-color:transparent}.btn.w{width:100%}.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.chip:focus-visible,nav button:focus-visible,.x:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:680px;margin:0 auto}
+claude-header,.top{display:flex;align-items:center;gap:8px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:21px;margin-right:auto}
+.chip{border:1px solid var(--line);background:var(--s1);border-radius:999px;padding:6px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.icon{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--s1);display:grid;place-items:center;cursor:pointer}
+main{overflow-y:auto;padding:4px 16px 28px}
+nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--s1);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{background:none;border:0;min-height:58px;color:var(--mute);font-size:13px;display:grid;justify-items:center;align-content:center;gap:2px;cursor:pointer}
+nav.tabs button[aria-current=true]{color:var(--aq)}
+nav.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<div class="app">
+<header class="top">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="#43d6cc" stroke-width="2.5"/><path d="M14 2a12 12 0 0 1 10.4 18" fill="none" stroke="#ff7b5c" stroke-width="2.5" stroke-linecap="round"/><circle cx="14" cy="14" r="4" fill="#43d6cc" opacity=".5"/></svg>Apneia</div>
+  <button class="chip" data-a="settings" aria-label="Recorde pessoal e ajustes">RP <b id="hRP" class="num">—</b></button>
+  <button class="icon" data-a="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+</header>
+
+<style>
+.hero{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--line);border-radius:22px;padding:20px;margin-top:4px}
+.when{color:var(--mute);margin:0 0 4px;font-size:15px}
+.hero h2{font-size:clamp(34px,9vw,46px);font-weight:700}
+.desc{color:var(--mute);margin:8px 0 16px}
+.strip{display:flex;align-items:flex-start;gap:3px;height:64px;position:relative;margin:4px 0}
+.sg{flex:1 1 0;border-radius:4px;height:28%;background:var(--aq);opacity:.5}
+.sg.hold{height:100%;background:linear-gradient(180deg,var(--co),#b8402b);opacity:1}
+.sg.max{height:100%;background:linear-gradient(180deg,var(--co),#ff7b5c00);opacity:1}
+.sg.one{background:var(--aq);opacity:.9;height:16%}
+.sg.relax,.sg.scan{opacity:.28}
+.sg.sun{background:var(--sun);opacity:.55;height:50%}
+.pill.s{background:#ffd16629;color:#ffe2a0}
+.meta{color:var(--mute);font-size:15px;margin:12px 0 16px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0}
+.day{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;font-size:13px;color:var(--mute)}
+.day b{display:block;color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap}
+.day.today{border-color:var(--aq);color:var(--ink)}
+.day i{display:block;width:6px;height:6px;border-radius:50%;margin:4px auto 0;background:transparent}
+.day.done i{background:var(--aq)}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.card h3{font-size:22px;font-weight:600}
+.rpbig{font-size:clamp(46px,13vw,64px);font-weight:700;line-height:1}
+.bar{height:10px;border-radius:6px;background:var(--s2);overflow:hidden;margin:12px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--aq),var(--co))}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sp{margin-left:auto}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.pill{background:var(--s2);border-radius:8px;padding:3px 8px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.h{background:#ff7b5c33;color:#ffc6b8}
+.note{font-size:15px;color:var(--sun);margin:8px 0}
+.fig{position:relative;min-height:220px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg .ax{fill:var(--mute);font-size:13px}svg .lb{fill:var(--ink);font-size:15px;font-weight:600;paint-order:stroke;stroke:var(--s1);stroke-width:4px}
+.log{list-style:none;padding:0;margin:4px 0}
+.log li{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.log li>div{flex:1}
+.x{background:none;border:0;color:var(--mute);width:44px;height:44px;cursor:pointer;font-size:24px;border-radius:10px;flex:none}
+</style>
+<main id="main">
+  <section class="view" id="v-hoje"></section>
+  <section class="view" id="v-treinos" hidden></section>
+  <section class="view" id="v-registro" hidden></section>
+  <style>
+  .guide h2{font-size:30px;margin:18px 0 6px}
+  .guide h3{font-size:20px;margin:22px 0 6px}
+  .guide p{margin:6px 0}
+  .guide ol,.guide ul{padding-left:22px;margin:6px 0}
+  .guide li{margin:6px 0}
+  .guide a{color:var(--aq)}
+  .tw{overflow-x:auto}
+  .guide table{border-collapse:collapse;width:100%;font-size:15px}
+  .guide td,.guide th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .guide th{color:var(--mute);font-weight:500}
+  .alert{background:#ffd16614;border:1px solid #ffd16655;border-radius:14px;padding:12px 14px}
+  </style>
+  <section class="view guide" id="v-guia" hidden>
+    <h2>Guia de treino</h2>
+    <p class="mute">Treino em seco, deitado em casa, para chegar a 5:00 de apneia estática. Conte com meses de treino.</p>
+
+    <h3>Segurança</h3>
+    <div class="alert">O desmaio por falta de oxigênio pode vir sem aviso e, na água, costuma ser fatal.</div>
+    <ol>
+      <li>Nunca prenda o ar na água sozinho: piscina, mar, banheira ou chuveiro. Na água, só com um parceiro treinado olhando só para você.</li>
+      <li>Treine deitado ou reclinado na cama ou no sofá. Nunca em pé, dirigindo ou perto de quinas.</li>
+      <li>Não hiperventile. No máximo duas respirações profundas antes de prender.</li>
+      <li>Sem clipe nasal e sem apneias com o pulmão vazio, a não ser com instrutor.</li>
+      <li>Tenha alguém por perto na tabela O2 e no teste máximo.</li>
+      <li>Pare a sessão se sentir formigamento, visão em túnel, confusão, tremores ou dor de cabeça.</li>
+      <li>Fale com um médico antes de começar se tiver doença cardíaca, pressão alta, epilepsia, doença pulmonar ou estiver grávida.</li>
+      <li>Para treinar na água, faça antes um curso de freediving (AIDA, Molchanovs, PADI ou SSI).</li>
+    </ol>
+
+    <h3>Como fazer cada apneia</h3>
+    <ol>
+      <li><b>Posição:</b> deitado ou reclinado, corpo solto, olhos fechados.</li>
+      <li><b>Preparo:</b> respire devagar pela barriga, soltando o ar mais devagar do que puxa. O anel do app marca o ritmo.</li>
+      <li><b>Última respiração:</b> solte todo o ar uma vez e encha os pulmões com calma, barriga e depois peito.</li>
+      <li><b>Durante:</b> fique imóvel e solte ombros, mandíbula e mãos. Contrações do diafragma são normais; toque em Contração na primeira.</li>
+      <li><b>Recuperação:</b> ao soltar, faça 3 respirações rápidas e cheias, segurando 1 a 2 s cada.</li>
+    </ol>
+
+    <h3>Saudação ao sol</h3>
+    <p>Todo treino começa com uma rodada da saudação ao sol guiada por voz: 12 posturas, com a perna direita. Em Ajustes dá para fazer 2 rodadas, alternando a perna, ou desligar. Ela alonga o corpo e acerta o ritmo da respiração. Na regra geral, você inspira ao subir ou abrir e solta o ar ao dobrar.</p>
+    <ol>
+      <li><b>Prece:</b> em pé, palmas unidas no peito. Solte o ar.</li>
+      <li><b>Braços para cima:</b> inspire.</li>
+      <li><b>Flexão à frente:</b> solte o ar, mãos no chão; pode dobrar os joelhos.</li>
+      <li><b>Avanço:</b> inspire, uma perna para trás, joelho no chão.</li>
+      <li><b>Prancha:</b> a outra perna para trás, corpo reto, respirando normalmente.</li>
+      <li><b>Oito apoios:</b> solte o ar; joelhos, peito e queixo no chão.</li>
+      <li><b>Cobra:</b> inspire e eleve o peito.</li>
+      <li><b>Cachorro olhando para baixo:</b> solte o ar, quadril para cima; fique 3 respirações.</li>
+      <li><b>Avanço:</b> inspire, o mesmo pé volta entre as mãos.</li>
+      <li><b>Flexão à frente:</b> solte o ar.</li>
+      <li><b>Braços para cima:</b> inspire.</li>
+      <li><b>Prece:</b> solte o ar.</li>
+    </ol>
+    <ul class="small">
+      <li>Respire pelo nariz, sem pressa, e nunca prenda o ar durante a sequência.</li>
+      <li>Não force. Com dor nas costas, nos joelhos ou nos punhos, vá mais devagar, dobre os joelhos ou desligue a saudação em Ajustes.</li>
+      <li>Se sentir tontura, pare e deite.</li>
+      <li>No fim, o app dá 30 s para você deitar. A primeira respiração da sessão acalma o corpo antes da primeira apneia.</li>
+    </ul>
+
+    <h3>As tabelas</h3>
+    <ul>
+      <li><b>CO2:</b> 8 rodadas. Apneia fixa em 50% do RP. O descanso começa em 2:30 e cai 15 s por rodada.</li>
+      <li><b>O2:</b> descanso fixo de 2:00. A apneia começa perto de 40% do RP e sobe 15 s por rodada, até 80% do RP.</li>
+      <li><b>Uma respiração:</b> prenda 1:00, solte e encha uma vez, prenda de novo. Até 10 vezes, ou pare antes se ficar difícil demais.</li>
+      <li>Nunca faça duas tabelas, ou tabela e teste, no mesmo dia.</li>
+    </ul>
+
+    <h3>Semana de treino</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Dia</th><th>Treino</th></tr></thead>
+      <tbody>
+        <tr><td>Segunda</td><td>Tabela CO2</td></tr>
+        <tr><td>Terça</td><td>Dia leve</td></tr>
+        <tr><td>Quarta</td><td>Tabela O2, com alguém por perto</td></tr>
+        <tr><td>Quinta</td><td>Dia leve</td></tr>
+        <tr><td>Sexta</td><td>Semanas ímpares: tabela CO2 (uma respiração a partir da semana 9). Semanas pares: teste máximo</td></tr>
+        <tr><td>Sábado</td><td>Dia leve, ou exercício aeróbico sem prender o ar</td></tr>
+        <tr><td>Domingo</td><td>Descanso</td></tr>
+      </tbody>
+    </table></div>
+    <p class="mute small">Evite tabelas em dias de treino físico pesado. Com cansaço, sono ruim ou dor de cabeça, troque a tabela por um dia leve.</p>
+
+    <h3>Fases</h3>
+    <ol>
+      <li><b>Base, semanas 1 a 4:</b> aprender preparo, relaxamento e recuperação. Meta: fechar CO2 e O2 sem pular rodadas.</li>
+      <li><b>Tolerância, semanas 5 a 8:</b> a CO2 sobe 10 s a cada 2 sessões confortáveis. Meta: RP 10% a 15% acima do inicial.</li>
+      <li><b>Variação, semanas 9 a 12:</b> a sexta das semanas ímpares vira tabela de uma respiração.</li>
+      <li><b>Avançado, semana 13 em diante:</b> ciclos de 8 semanas até 5:00. Perto de 3:00, faça um curso e treine também na água, com dupla treinada.</li>
+    </ol>
+    <p class="mute small">Se o RP não subir em 2 testes seguidos, repita a fase atual.</p>
+
+    <h3>Fontes</h3>
+    <ul class="small">
+      <li><a href="https://dan.org/alert-diver/article/hypoxia-in-breath-hold-diving/">Hypoxia in Breath-Hold Diving</a>, DAN</li>
+      <li><a href="https://www.freedivinginstructors.com/article/203">Proper Use of O2/CO2 Tolerance Tables</a>, FII</li>
+      <li><a href="https://www.caperadd.com/news/what-are-apnea-tables/">What are apnea tables?</a>, Cape RADD</li>
+      <li><a href="https://deeperblue.com/co2-tables-to-conquer-contractions">CO2 tables to conquer contractions</a>, DeeperBlue</li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8352716">Syncope related to dry apnoea training</a>, caso clínico</li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11209488">Effect of Static Apnea Training</a>, estudo de 8 semanas</li>
+      <li><a href="https://blog.padi.com/static-apnea-freediving-training-techniques-and-tips/">Static Apnea Training Tips</a>, PADI</li>
+      <li><a href="https://www.yogajournal.com/practice/sun-salutation-surya-namaskar/">Sun Salutation (Surya Namaskar)</a>, Yoga Journal</li>
+      <li><a href="https://www.artofliving.org/uk-en/yoga/yoga-poses/sun-salutation">Sun Salutation</a>, Art of Living</li>
+    </ul>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Seções">
+  <button data-a="tab" data-t="hoje" aria-current="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Hoje</button>
+  <button data-a="tab" data-t="treinos"><svg viewBox="0 0 24 24"><path d="M4 18V9M9 18V5M14 18v-7M19 18V7"/></svg>Treinos</button>
+  <button data-a="tab" data-t="registro"><svg viewBox="0 0 24 24"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg>Registro</button>
+  <button data-a="tab" data-t="guia"><svg viewBox="0 0 24 24"><path d="M5 4h9a5 5 0 0 1 5 5v11H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/></svg>Guia</button>
+</nav>
+</div>
+
+<style>
+.sess{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 80% at 50% 32%,#0c3d54,var(--bg) 70%);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));--k:var(--aq)}
+.sess[hidden]{display:none}
+.sess[data-k=hold]{--k:var(--co)}
+.sess[data-k=sun]{--k:var(--sun)}
+#fig{width:min(150px,34vw);height:auto;justify-self:center;fill:none;stroke:var(--k);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
+#fig .gr{stroke:#ffffff33;stroke-width:2}
+.sess:not([data-k=sun]) #fig{display:none}
+.sess[data-k=sun] #sPh{font-size:20px;line-height:1.15}
+.sess[data-k=sun] #sT{font-size:34px}
+.sess[data-k=sun] #sSub{font-size:14px}
+.sctl .full{grid-column:1/-1}
+.sess>*{width:100%;max-width:560px;justify-self:center}
+.sbar{display:flex;align-items:center;gap:10px}
+.sbar>div{margin-right:auto;display:grid;line-height:1.25}
+.sbar b{font-size:18px}
+.ringwrap{position:relative;display:grid;place-items:center;min-height:240px}
+.ring{width:min(80vw,44vh,360px);height:auto}
+.trk{fill:none;stroke:#ffffff14;stroke-width:12}
+.arc{fill:none;stroke:var(--k);stroke-width:12;stroke-linecap:round}
+.pace{fill:var(--k);opacity:.15}
+.rin{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:4px;pointer-events:none;padding:0 18%}
+#sPh{margin:0;font-size:24px;font-weight:600;color:var(--k)}
+#sT{margin:0;font-size:clamp(56px,17vw,88px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#sSub{margin:0;color:var(--mute);font-size:15px;line-height:1.3}
+.nxt{text-align:center;color:var(--mute);margin:4px 0 10px}
+.strip.big{height:40px}
+.mk{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--ink);border-radius:2px;margin-left:-1px}
+.sctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.sctl .btn{min-height:58px;font-size:18px}
+.sctl .wide{grid-column:1/-1;min-height:84px;font-size:24px}
+.toast{position:fixed;left:50%;top:max(72px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;width:max-content;max-width:90vw;text-align:center}
+.toast[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:30;background:#000000a6;display:grid;align-items:end;justify-items:center}
+.modal[hidden]{display:none}
+.sheet{background:var(--s1);width:min(680px,100%);max-height:90%;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.sheet h3{font-size:24px}
+.sheet p{margin:0}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px;background:var(--s2);border-radius:12px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--aq);flex:none;margin:1px 0 0}
+.fld{display:grid;gap:4px;font-size:15px}
+.tm{display:flex;align-items:center;gap:8px}
+.fld .tm input{width:4.5em;text-align:center;font-variant-numeric:tabular-nums}
+.fld input,.fld select{font:inherit;font-size:16px;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.warn{color:var(--sun);font-size:15px}
+.big3{font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+</style>
+<section id="sess" class="sess" hidden aria-live="polite">
+  <div class="sbar"><div><b id="sName">Sessão</b><span id="sRound" class="mute small"></span></div><button class="btn" data-a="end">Encerrar</button></div>
+  <div class="ringwrap">
+    <svg class="ring" viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="96" class="trk"/><circle id="pace" cx="110" cy="110" r="60" class="pace"/><circle id="arc" cx="110" cy="110" r="96" class="arc" transform="rotate(-90 110 110)"/></svg>
+    <div class="rin"><svg id="fig" viewBox="0 0 120 96" aria-hidden="true"></svg><p id="sPh">Respire</p><p id="sT">0:00</p><p id="sSub"></p></div>
+  </div>
+  <p id="sNext" class="nxt"></p>
+  <div id="sStrip" class="strip big"></div>
+  <div id="sCtl" class="sctl"></div>
+</section>
+<div id="modal" class="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad(s%60)};
+const r5=x=>Math.round(x/5)*5,f5=x=>Math.floor(x/5)*5;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+const sameDay=(ts,d)=>{const a=new Date(ts);return a.getFullYear()===d.getFullYear()&&a.getMonth()===d.getMonth()&&a.getDate()===d.getDate()};
+const dm=ts=>{const d=new Date(ts);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const dt=ts=>{const d=new Date(ts);return dm(ts)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const DAYS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const SH={co2:'CO2',o2:'O2',one:'1 resp.',max:'Máx',leve:'Leve',off:'Livre'};
+const FEEL={ok:'confortável',hard:'difícil',fail:'não fechou'};
+const RESTS=[150,135,120,105,90,75,60,45];
+const SCAN=['Solte os pés e os dedos','Solte panturrilhas e joelhos','Solte coxas e quadril','Solte a barriga, deixe ela subir e descer','Solte o peito e as costas','Solte mãos e braços','Solte os ombros','Solte o pescoço','Solte a mandíbula e a língua','Solte o rosto, os olhos e a testa'];
+
+const DEF={rp:0,hist:[],start:ymd(monday(new Date())),off:0,streak:0,snd:true,voz:true,vib:true,inh:4,exh:8,sun:1,sunV:2,sunS:6,vz:'device',lv:'',del:[],upd:0};
+/* settings saved before one-round mode: sun salutation becomes 1 round unless it was off */
+function mig(){if(ST.sunV!==2){ST.sun=ST.sun===0?0:1;ST.sunV=2}}
+const SUN=[
+  {p:'prece',n:'Postura de prece',v:'Em pé, pés juntos, palmas unidas no peito. Solte o ar.'},
+  {p:'cima',n:'Braços para cima',v:'Inspire. Braços para cima, ao lado das orelhas.'},
+  {p:'frente',n:'Flexão à frente',v:'Solte o ar. Dobre o tronco à frente, mãos no chão. Pode dobrar os joelhos.'},
+  {p:'avanco',n:'Avanço',v:'Inspire. Perna {L} para trás, joelho no chão.'},
+  {p:'prancha',n:'Prancha',v:'Leve a outra perna para trás, corpo reto. Respire normalmente.'},
+  {p:'oito',n:'Oito apoios',v:'Solte o ar. Joelhos, peito e queixo no chão.'},
+  {p:'cobra',n:'Cobra',v:'Inspire. Deslize à frente e eleve o peito.'},
+  {p:'cao',n:'Cachorro olhando para baixo',v:'Solte o ar. Quadril para cima. Fique três respirações calmas.',x:3},
+  {p:'avanco',n:'Avanço',v:'Inspire. Traga o pé {P} à frente, entre as mãos.'},
+  {p:'frente',n:'Flexão à frente',v:'Solte o ar. Traga o outro pé e solte o tronco.'},
+  {p:'cima',n:'Braços para cima',v:'Inspire. Suba devagar, braços para cima.'},
+  {p:'prece',n:'Postura de prece',v:'Solte o ar. Mãos no peito.'}];
+const POSE={
+  prece:{h:[60,16],l:[[60,24,60,55],[60,55,61,72,60,90],[60,30,67,40,62,36]]},
+  cima:{h:[61,16],l:[[59,24,60,55],[60,55,60,72,60,90],[58,28,52,14,49,2]]},
+  frente:{h:[63,84],r:5,l:[[56,48,57,69,58,90],[56,48,66,75],[66,75,71,83,74,90]]},
+  avanco:{h:[71,39],l:[[60,72,78,68,78,90],[60,72,38,89,18,90],[60,72,68,48],[68,50,76,68,84,90]]},
+  prancha:{h:[100,55],l:[[58,72,39,80,20,88],[58,72,92,60],[92,62,92,76,92,90]]},
+  oito:{h:[95,84],l:[[56,80,40,89,20,89],[56,80,84,86],[84,86,80,76,88,90]]},
+  cobra:{h:[92,54],l:[[60,88,40,89,20,89],[60,88,86,64],[86,66,88,78,88,90]]},
+  cao:{h:[78,80],r:5,l:[[55,40,44,64,34,90],[55,40,78,70],[78,70,85,80,92,90]]},
+  deitado:{h:[24,85],l:[[32,86,62,86],[62,86,80,87,100,87],[34,86,48,88,60,89]]}};
+function poseSVG(p){const q=POSE[p]||POSE.prece;return '<line x1="6" y1="94" x2="114" y2="94" class="gr"/>'+q.l.map(a=>`<polyline points="${a.join(' ')}"/>`).join('')+`<circle cx="${q.h[0]}" cy="${q.h[1]}" r="${q.r||6}"/>`}
+function sunSteps(){const R=[0,1,2].includes(ST.sun)?ST.sun:1,s=ST.sunS||6,a=[];if(!R)return a;
+  for(let r=0;r<R;r++){const L=r%2?'esquerda':'direita',Pe=r%2?'esquerdo':'direito';
+    SUN.forEach((q,i)=>a.push({k:'sun',p:q.p,n:q.n,r:r+1,of:R,d:s*(q.x||1)*(r===0&&i===0?2:1),v:(i===0?(r===0?'Saudação ao sol. Respire pelo nariz, sem pressa. ':'Rodada '+(r+1)+'. '):'')+q.v.replace('{L}',L).replace('{P}',Pe)}))}
+  a.push({k:'sun',p:'deitado',n:'Deite-se',d:30,last:1,v:'Fim da saudação. Agora deite-se e respire calmo pela barriga.'});return a}
+const seq=k=>[...sunSteps(),...T[k].steps()];
+let ST={...DEF},LOG=[];
+try{const a=JSON.parse(localStorage.getItem('apnea.state')||'null');if(a)ST={...DEF,...a};mig();const l=JSON.parse(localStorage.getItem('apnea.log')||'[]');if(Array.isArray(l))LOG=l}catch(e){}
+
+const rpU=()=>ST.rp||120;
+const co2H=()=>Math.max(15,r5(rpU()*.5)+ST.off);
+function o2H(){const rp=rpU(),cap=f5(rp*.8),n=Math.max(2,Math.min(8,Math.floor((cap-rp*.35)/15)+1));return Array.from({length:n},(_,i)=>Math.max(5,cap-15*(n-1-i)))}
+const T={
+  co2:{n:'Tabela CO2',d:'Treina tolerar a vontade de respirar. Apneia fixa em 50% do RP; o descanso cai 15 s por rodada.',steps(){const h=co2H();return RESTS.flatMap((r,i)=>[{k:'br',d:r},{k:'hold',d:h,r:i+1,of:8}])}},
+  o2:{n:'Tabela O2',d:'Treina ficar mais tempo com oxigênio baixo. Descanso fixo de 2:00; a apneia sobe 15 s até 80% do RP. Tenha alguém por perto.',steps(){const hs=o2H();return hs.flatMap((h,i)=>[{k:'br',d:120},{k:'hold',d:h,r:i+1,of:hs.length}])}},
+  one:{n:'Uma respiração',d:'Prenda 1:00, solte e encha uma vez, prenda de novo. Encerre quando ficar difícil demais.',steps(){const a=[{k:'br',d:120}];for(let i=0;i<10;i++){if(i)a.push({k:'one',d:6});a.push({k:'hold',d:60,r:i+1,of:10})}return a}},
+  max:{n:'Teste máximo',d:'Mede seu recorde pessoal (RP), que define todas as tabelas. Relaxamento, 2 aquecimentos de 1:00 e a apneia máxima. Sempre com alguém por perto.',steps(){return[{k:'relax',d:300},{k:'hold',d:60,r:1,of:2,wu:1},{k:'br',d:120},{k:'hold',d:60,r:2,of:2,wu:1},{k:'br',d:150},{k:'max',d:0}]}},
+  leve:{n:'Dia leve',d:'Respiração pela barriga com expiração longa e relaxamento guiado do corpo. Sem apneias.',steps(){return[{k:'br',d:300},{k:'scan',d:480}]}}
+};
+const total=k=>seq(k).reduce((a,x)=>a+(x.k==='max'?rpU():x.d),0);
+function metaTxt(k){const hs=T[k].steps().filter(x=>x.k==='hold'&&!x.wu),m=Math.round(total(k)/60);
+  if(k==='co2')return `8 apneias de ${fmt(hs[0].d)} · cerca de ${m} min`;
+  if(k==='o2')return `${hs.length} apneias, de ${fmt(hs[0].d)} a ${fmt(hs[hs.length-1].d)} · cerca de ${m} min`;
+  if(k==='one')return `Até 10 apneias de 1:00 · cerca de ${m} min`;
+  if(k==='max')return `Relaxamento, 2 aquecimentos e a apneia máxima · cerca de ${m} min`;
+  return '5 min de respiração e 8 min de relaxamento'}
+/* the whole sun salutation is one segment of the strip, so its width matches its time */
+function groups(steps){const g=[];steps.forEach(x=>{const d=x.k==='max'?rpU():x.d,l=g[g.length-1];if(x.k==='sun'&&l&&l.k==='sun')l.d+=d;else g.push({k:x.k,d})});return g}
+function stripHTML(steps){return groups(steps).map(s=>`<i class="sg ${s.k}" style="flex-grow:${s.d}"></i>`).join('')}
+function pillsHTML(k,steps){const sd=steps.filter(s=>s.k==='sun').reduce((a,s)=>a+s.d,0),sp=sd?`<span class="pill s">Saudação ao sol ${fmt(sd)}</span>`:'';steps=steps.filter(s=>s.k!=='sun');
+  if(k==='one')return `<div class="pills">${sp}<span class="pill">2:00</span><span class="pill h">1:00</span><span class="pill">1 respiração</span><span class="pill h">1:00</span><span class="pill">… até 10 vezes</span></div>`;
+  return '<div class="pills">'+sp+steps.map(s=>s.k==='hold'?`<span class="pill h">${fmt(s.d)}</span>`:s.k==='max'?'<span class="pill h">máxima</span>':`<span class="pill">${fmt(s.d)}</span>`).join('')+'</div>'}
+
+const weekN=d=>Math.max(1,Math.floor(Math.round((monday(d)-monday(pd(ST.start)))/864e5)/7)+1);
+const phase=w=>w<=4?'Base':w<=8?'Tolerância':w<=12?'Variação':'Avançado';
+function planFor(d){const w=weekN(d);return[ 'off','co2','leve','o2','leve',w%2===0?'max':(w>=9?'one':'co2'),'leve'][d.getDay()]}
+const todayType=()=>ST.rp?planFor(new Date()):'max';
+const doneOn=(d,t)=>LOG.some(x=>sameDay(x.ts,d)&&x.type===t&&(x.done||(x.holds&&x.holds.length)));
+function nextTest(){const n=new Date();for(let i=0;i<15;i++){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i);if(planFor(d)==='max'&&!(i===0&&doneOn(d,'max')))return i===0?'hoje':DAYS[d.getDay()].toLowerCase()+', '+dm(d.getTime())}return '—'}
+
+function heroHTML(){const d=new Date(),w=weekN(d),t=todayType();
+  const when=!ST.rp?'Primeiro passo':DAYS[d.getDay()]+', semana '+w+' · fase '+phase(w);
+  if(t==='off')return `<div class="hero"><p class="when">${when}</p><h2>Descanso</h2><p class="desc">Hoje é dia livre. Se quiser, faça só a respiração e o relaxamento do dia leve.</p><button class="btn w" data-a="go" data-t="leve">Fazer o dia leve</button></div>`;
+  const tm=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),nt=planFor(tm);
+  const done=doneOn(d,t);
+  return `<div class="hero"><p class="when">${when}</p><h2>${T[t].n}</h2><p class="desc">${T[t].d}</p><div class="strip" aria-hidden="true">${stripHTML(seq(t))}</div><p class="meta">${(ST.sun?'Saudação ao sol + ':'')+metaTxt(t)}</p>`+
+    (done?`<p class="note">Treino de hoje feito. Amanhã: ${nt==='off'?'descanso':T[nt].n.toLowerCase()}.</p><button class="btn w" data-a="tab" data-t="registro">Ver registro</button>`:`<button class="btn pri w" data-a="go" data-t="${t}">Começar</button>`)+'</div>'}
+function weekHTML(){const m=monday(new Date()),now=new Date();let h='<div class="week">';for(let i=0;i<7;i++){const d=new Date(m.getFullYear(),m.getMonth(),m.getDate()+i);const t=ST.rp?planFor(d):(sameDay(d.getTime(),now)?'max':planFor(d));const dn=LOG.some(x=>sameDay(x.ts,d)&&(x.done||(x.holds&&x.holds.length)));h+=`<div class="day${sameDay(d.getTime(),now)?' today':''}${dn?' done':''}">${DAYS[d.getDay()].slice(0,3)}<b>${SH[t]}</b><i></i></div>`}return h+'</div>'}
+function rpCard(){if(!ST.rp)return `<div class="card"><h3>Recorde pessoal</h3><p class="mute">Ainda sem teste. Até lá, as tabelas usam um RP de exemplo de 2:00.</p><button class="btn w" data-a="settings">Já sei meu tempo</button></div>`;
+  const first=(ST.hist[0]&&ST.hist[0].rp)||ST.rp,g=ST.rp-first,pct=Math.min(100,ST.rp/300*100);
+  return `<div class="card"><div class="row"><div><p class="mute small" style="margin:0">Recorde pessoal</p><div class="rpbig num">${fmt(ST.rp)}</div></div><div class="sp mute small" style="text-align:right">${g>0?'+'+fmt(g)+' desde o 1º teste':'Primeiro teste registrado'}<br>Próximo teste: ${nextTest()}</div></div><div class="bar"><i style="width:${pct}%"></i></div><div class="row small mute"><span>Meta 5:00</span><span class="sp">${Math.round(pct)}%</span></div></div>`}
+function treinosHTML(){return (!ST.rp?'<p class="note">Calculado com RP de exemplo de 2:00. Faça o teste máximo para usar o seu.</p>':'')+
+  ['co2','o2','one','max','leve'].map(k=>{const s=seq(k);return `<div class="card"><div class="row"><h3>${T[k].n}</h3><span class="sp mute small">cerca de ${Math.round(total(k)/60)} min</span></div><p class="mute small">${T[k].d}</p><div class="strip" aria-hidden="true" style="height:44px">${stripHTML(s)}</div>${pillsHTML(k,s)}`+
+  (k==='co2'?`<div class="row small" style="margin-bottom:10px"><span class="mute">Ajuste da apneia: <b class="num">${ST.off>=0?'+':'−'}${Math.abs(ST.off)} s</b></span><button class="btn sp" data-a="off" data-t="-10">−10 s</button><button class="btn" data-a="off" data-t="10">+10 s</button></div><p class="mute small" style="margin:0 0 12px">Sobe 10 s sozinho depois de 2 sessões confortáveis seguidas.</p>`:'')+
+  `<button class="btn w" data-a="go" data-t="${k}">Começar</button></div>`}).join('')}
+function summ(x){const hs=x.holds||[],full=hs.filter(r=>r.full).length,cs=hs.filter(r=>r.c!=null).map(r=>r.c);
+  const avg=cs.length?' · 1ª contração média '+fmt(cs.reduce((a,b)=>a+b,0)/cs.length):'';
+  if(x.type==='max'){const m=hs.find(r=>r.k==='max');return m?'Máximo '+fmt(m.a)+(m.c!=null?' · 1ª contração '+fmt(m.c):''):'Encerrado antes da apneia máxima'}
+  if(x.type==='leve')return x.done?'Respiração e relaxamento completos':'Encerrado antes do fim';
+  if(x.type==='co2')return `${full}/${x.total} apneias de ${fmt(hs[0]?hs[0].d:0)}${avg}`;
+  if(x.type==='o2')return `${full}/${x.total} apneias, até ${fmt(hs.length?Math.max(...hs.map(r=>r.a)):0)}${avg}`;
+  return `${full} apneias de 1:00${avg}`}
+const whereTxt=()=>DB?'Seus dados ficam salvos na sua conta, em qualquer aparelho em que você abrir este app.':'Seus dados ficam salvos neste aparelho.';
+function regHTML(){return `<div class="card"><h3>Evolução do recorde</h3>`+(ST.hist.length>=2?`<div class="fig"><svg id="chart" role="img" aria-label="Recorde pessoal ao longo do tempo"></svg></div>`:`<p class="mute">O gráfico aparece a partir do segundo teste máximo.</p>`)+`</div>`+
+  `<div class="row" style="margin-top:18px"><h3 style="font-size:22px">Sessões</h3><button class="btn sp" data-a="copy">Copiar registro</button></div>`+
+  (LOG.length?`<ul class="log">${LOG.slice(0,300).map(x=>`<li><div><b>${esc(T[x.type]?T[x.type].n:x.type)}</b> <span class="mute small">${dt(x.ts)}</span><div class="small">${esc(summ(x))}${x.feel&&FEEL[x.feel]?' · '+FEEL[x.feel]:''}${x.ex?' · RP de exemplo':''}</div></div><button class="x" data-a="del" data-t="${esc(x.id)}" aria-label="Apagar sessão">×</button></li>`).join('')}</ul>`:`<p class="mute">Nenhuma sessão ainda. Cada treino terminado ou encerrado aparece aqui.</p>`)+
+  `<p class="mute small">${whereTxt()}</p>`}
+function drawChart(){const s=$('#chart');if(!s||ST.hist.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const P=ST.hist,m={l:46,r:18,t:22,b:26};
+  const x0=P[0].ts,x1=P[P.length-1].ts,vs=P.map(p=>p.rp);let lo=Math.min(...vs),hi=Math.max(...vs);const st=hi-lo>150?60:30;lo=Math.max(0,Math.floor((lo-10)/st)*st);hi=Math.ceil((hi+10)/st)*st;
+  const X=t=>m.l+(x1>x0?(t-x0)/(x1-x0):.5)*(W-m.l-m.r),Y=v=>m.t+(1-(v-lo)/(hi-lo))*(H-m.t-m.b);let g='';
+  for(let v=lo;v<=hi;v+=st)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff1a"/><text x="${m.l-8}" y="${Y(v)+5}" text-anchor="end" class="ax">${fmt(v)}</text>`;
+  g+=`<path d="${P.map((p,i)=>(i?'L':'M')+X(p.ts).toFixed(1)+' '+Y(p.rp).toFixed(1)).join('')}" fill="none" stroke="var(--aq)" stroke-width="3" stroke-linejoin="round"/>`+P.map(p=>`<circle cx="${X(p.ts)}" cy="${Y(p.rp)}" r="4.5" fill="var(--s1)" stroke="var(--aq)" stroke-width="2.5"/>`).join('');
+  const L=P[P.length-1];g+=`<text x="${Math.min(X(L.ts),W-m.r)}" y="${Y(L.rp)-12}" text-anchor="end" class="lb">${fmt(L.rp)}</text><text x="${m.l}" y="${H-6}" class="ax">${dm(x0)}</text><text x="${W-m.r}" y="${H-6}" text-anchor="end" class="ax">${dm(x1)}</text>`;
+  s.innerHTML=g}
+const RO=new ResizeObserver(drawChart);
+function render(){$('#hRP').textContent=ST.rp?fmt(ST.rp):'—';
+  $('#v-hoje').innerHTML=heroHTML()+weekHTML()+rpCard()+`<div class="card small"><b>Sempre em seco, deitado.</b> <span class="mute">Nunca prenda o ar na água sozinho, nem hiperventile antes.</span> <a href="#guia" style="color:var(--aq)">Regras de segurança</a></div>`;
+  $('#v-treinos').innerHTML=treinosHTML();$('#v-registro').innerHTML=regHTML();RO.disconnect();const c=$('#chart');if(c){RO.observe(c);drawChart()}}
+
+/* storage: this device first, the person's private db when the page has it */
+let DB=null,UID=null,WQ=Promise.resolve();
+const P=()=>'data/users/'+UID+'/app',L=()=>'data/users/'+UID+'/lists/log';
+function saveLocal(){try{localStorage.setItem('apnea.state',JSON.stringify(ST));localStorage.setItem('apnea.log',JSON.stringify(LOG.slice(0,1000)))}catch(e){}}
+function pushState(){if(!DB)return;const c=clone(ST);WQ=WQ.then(()=>DB.doc(P()).set(c)).catch(()=>{})}
+function saveState(){ST.upd=Date.now();saveLocal();pushState();render()}
+function saveEntry(en){const i=LOG.findIndex(x=>x.id===en.id);if(i<0)LOG.unshift(en);else LOG[i]=en;LOG.sort((a,b)=>b.ts-a.ts);saveLocal();if(DB){const c=clone(en);WQ=WQ.then(()=>DB.doc(L()+'/'+en.id).set(c)).catch(()=>{})}render()}
+function delEntry(id){LOG=LOG.filter(x=>x.id!==id);ST.del=[...(ST.del||[]),id].slice(-300);if(DB)WQ=WQ.then(()=>DB.doc(L()+'/'+id).delete()).catch(()=>{});saveState()}
+function setRP(v){ST.rp=v;ST.hist=[...ST.hist,{ts:Date.now(),rp:v}];ST.off=0;ST.streak=0;saveState()}
+async function connect(){try{if(!window.claude||!window.claude.use)return;const[db,us]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!us)return;const id=await us.id();if(!id)return;
+  const to=new Promise(r=>setTimeout(()=>r(null),10000));const res=await Promise.race([Promise.all([db.doc('data/users/'+id+'/app').get(),db.collection('data/users/'+id+'/lists/log').get()]),to]);if(!res)return;
+  DB=db;UID=id;const[s,col]=res;const sCache=!!(s.metadata&&s.metadata.fromCache),cCache=!!(col.metadata&&col.metadata.fromCache);
+  if(s.exists){const d=s.data();if((d.upd||0)>(ST.upd||0)){ST={...DEF,...clone(d)};mig()}else if((ST.upd||0)>(d.upd||0))pushState()}else if(!sCache&&ST.upd)pushState();
+  const del=new Set(ST.del||[]),rem=col.docs.map(x=>x.data()).filter(x=>x&&x.id),have=new Set(rem.map(x=>x.id)),map=new Map(LOG.map(x=>[x.id,x]));
+  for(const r of rem){if(del.has(r.id)){WQ=WQ.then(()=>db.doc(L()+'/'+r.id).delete()).catch(()=>{});continue}map.set(r.id,clone(r))}
+  if(!cCache)for(const x of LOG)if(!have.has(x.id)&&!del.has(x.id)){const c=clone(x);WQ=WQ.then(()=>db.doc(L()+'/'+x.id).set(c)).catch(()=>{})}
+  LOG=[...map.values()].filter(x=>!del.has(x.id)).sort((a,b)=>b.ts-a.ts);saveLocal();render()}catch(e){}}
+
+/* sound, voice, vibration */
+let AC=null;
+function audio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function tone(seq,force){if((!ST.snd&&!force)||!AC)return;try{let t=AC.currentTime+.03;for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03);t+=d*.85}}catch(e){}}
+const SND={tick:[[880,.09]],hold:[[523,.22],[784,.42]],br:[[784,.22],[523,.42]],warn:[[660,.15]],soft:[[988,.12]],end:[[523,.2],[659,.2],[784,.5]]};
+/* voice: Claude's voice when the page has it, else the best Portuguese voice on the phone */
+let TTS=null,LV=null,SAYN=0;
+const VZ=[['device','Voz do celular']];
+const ptVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang))}catch(e){return[]}};
+function voiceFor(name){const vs=ptVoices(),sc=v=>(/pt.?BR/i.test(v.lang)?10:0)+(/premium|enhanced|aprimorad|neural|natural|google|luciana|francisca|thalita/i.test(v.name)?5:0);return (name&&vs.find(v=>v.name===name))||vs.sort((a,b)=>sc(b)-sc(a))[0]||null}
+function pickVoice(){LV=voiceFor(ST.lv)}
+try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}pickVoice();
+async function initTTS(){try{if(window.claude&&window.claude.use)TTS=await window.claude.use('tts')}catch(e){TTS=null}}
+function local(t,lv){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),vo=lv===undefined?LV:voiceFor(lv);u.lang='pt-BR';if(vo)u.voice=vo;u.rate=1;speechSynthesis.speak(u)}catch(e){}}
+function say(t,force,vz,lv){if((!ST.voz&&!force)||!t)return;const v=vz||ST.vz||'buttery';
+  if(TTS&&v!=='device'){const id=++SAYN;try{speechSynthesis.cancel()}catch(e){}
+    try{TTS.speak(t,{voice:v,language:'pt-BR'}).catch(err=>{const c=err&&err.code;if(c==='not_granted')TTS=null;if(id===SAYN&&c!=='viewer_stopped')local(t,lv)})}catch(e){local(t,lv)}return}
+  local(t,lv)}
+function hush(){SAYN++;try{speechSynthesis.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}}
+function buzz(p){if(ST.vib)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function sayTime(e){const m=Math.floor(e/60),s=Math.round(e%60);return (m?m+(m>1?' minutos':' minuto'):'')+(s?(m?' e ':'')+s+' segundos':'')}
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>{t.hidden=true},ms||3500)}
+let WL=null;
+async function lock(){try{if(navigator.wakeLock)WL=await navigator.wakeLock.request('screen')}catch(e){}}
+
+/* session engine: time comes from the clock, not from counting ticks */
+let S=null,IV=null,LASTE=null;const C=2*Math.PI*96;
+const el=()=>S.paused?S.acc:S.acc+(performance.now()-S.base)/1000;
+function start(type){audio();const steps=seq(type),ds=steps.map(x=>x.k==='max'?rpU():x.d),offs=[];ds.reduce((a,d,i)=>(offs[i]=a,a+d),0);
+  S={type,steps,ds,offs,tot:ds.reduce((a,b)=>a+b,0),i:-1,rec:[],acc:0,base:performance.now(),paused:false,cued:{},rp:rpU(),ex:!ST.rp,started:Date.now(),ck:''};
+  S.g=[];S.gi=[];steps.forEach((x,i)=>{const l=S.g[S.g.length-1];if(x.k==='sun'&&l&&l.k==='sun')l.d+=ds[i];else S.g.push({k:x.k,s:offs[i],d:ds[i]});S.gi[i]=S.g.length-1});
+  $('#sName').textContent=T[type].n;$('#sStrip').innerHTML=stripHTML(steps)+'<b class="mk" id="mk"></b>';$('#arc').setAttribute('stroke-dasharray',C.toFixed(1));
+  S.fp='';$('#sess').hidden=false;lock();if(steps[0].k!=='sun')say(type==='leve'?'Vamos começar. Respire devagar pela barriga.':'Vamos começar. Respire calmo, sem forçar.');next(false);IV=setInterval(tick,100)}
+function next(early){const cur=S.steps[S.i];
+  if(cur&&(cur.k==='hold'||cur.k==='max')){const e=el();S.rec.push({k:cur.k,d:cur.d,a:Math.round(cur.k==='max'?e:Math.min(e,cur.d)),c:S.c1,n:S.cn,wu:cur.wu||0,full:cur.k==='max'||!early})}
+  S.i++;S.acc=0;S.base=performance.now();S.paused=false;S.cued={};S.c1=null;S.cn=0;
+  if(S.i>=S.steps.length)return finish(true);
+  const st=S.steps[S.i];
+  if(st.k==='sun'){if(ST.voz)say(st.v);else tone(SND.soft)}
+  else if(st.k==='hold'||st.k==='max'){tone(SND.hold);buzz(300);say(st.k==='max'?'Prenda. Apneia máxima.':st.wu?'Prenda. Aquecimento.':'Prenda.')}
+  else if(st.k==='one'){tone(SND.br);buzz([100,60,100]);say('Uma respiração.')}
+  else if(cur&&cur.k==='hold'){tone(SND.br);buzz([120,80,120]);say('Respire. Recuperação.');toast('3 respirações de recuperação')}
+  else if(st.k==='scan')say('Agora relaxe o corpo, parte por parte.');
+  draw()}
+function tick(){if(!S||S.paused)return;const st=S.steps[S.i],e=el();
+  if(st.k==='max'){const m=Math.floor(e/30);if(m>0&&!S.cued['m'+m]){S.cued['m'+m]=1;tone(SND.soft);say(sayTime(m*30))}}
+  else{const rem=st.d-e,nx=S.steps[S.i+1];
+    if(st.k==='hold'&&st.d>=30&&rem<=10&&!S.cued.w){S.cued.w=1;tone(SND.warn);say('Dez segundos.')}
+    if(nx&&(nx.k==='hold'||nx.k==='max')){if(st.d>20&&rem<=15&&!S.cued.p){S.cued.p=1;say('Prepare-se.')}for(const k of[3,2,1])if(rem<=k&&!S.cued['t'+k]){S.cued['t'+k]=1;tone(SND.tick)}}
+    if(st.k==='scan'){const ix=Math.min(SCAN.length-1,Math.floor(e/(st.d/SCAN.length)));if(S.cued.s!==ix){S.cued.s=ix;say(SCAN[ix])}}
+    if(rem<=0){next(false);return}}
+  draw()}
+function nextLabel(){const nx=S.steps[S.i+1],st=S.steps[S.i];if(!nx)return st.k==='hold'||st.k==='max'?'Última apneia':'Fim da sessão';
+  return 'Depois: '+(nx.k==='hold'?(nx.wu?'aquecimento de ':'prender ')+fmt(nx.d):nx.k==='max'?'apneia máxima':nx.k==='sun'?nx.n.toLowerCase():nx.k==='one'?'uma respiração':nx.k==='scan'?'relaxamento do corpo':'respirar '+fmt(nx.d))}
+function ctl(st){const key=st.k==='hold'||st.k==='max'||st.k==='sun'?st.k:'o';if(S.ck===key)return;S.ck=key;
+  if(key==='sun'){$('#sCtl').innerHTML=`<button class="btn" data-a="skip">Próxima postura</button><button class="btn" data-a="skipsun">Pular saudação</button><button class="btn full" id="pz" data-a="pause">${S.paused?'Continuar':'Pausar'}</button>`;return}
+  $('#sCtl').innerHTML=(key==='hold'?'<button class="btn hot wide" data-a="contr">Contração</button><button class="btn" data-a="soltei">Soltei</button>':key==='max'?'<button class="btn hot wide" data-a="contr">Contração</button><button class="btn pri" data-a="soltei">Respirei</button>':'<button class="btn" data-a="skip">Pular</button>')+`<button class="btn" id="pz" data-a="pause">${S.paused?'Continuar':'Pausar'}</button>`}
+function draw(){if(!S)return;const st=S.steps[S.i],e=el(),hold=st.k==='hold'||st.k==='max';let p,big,ph,sub='',pr=60,po=.15;
+  $('#sess').dataset.k=st.k==='sun'?'sun':hold?'hold':'br';
+  if(st.k==='max'){p=(e%60)/60;big=fmt(e);ph='Apneia máxima'}
+  else if(st.k==='sun'){const rem=Math.max(0,st.d-e);p=Math.min(1,e/st.d);big=fmt(Math.ceil(rem-1e-6));ph=st.n;sub=st.v.replace(/^(Saudação ao sol\. Respire pelo nariz, sem pressa\.|Rodada \d+\.)\s*/,'');po=0;if(S.fp!==st.p){S.fp=st.p;$('#fig').innerHTML=poseSVG(st.p)}}
+  else{const rem=Math.max(0,st.d-e);p=Math.min(1,e/st.d);big=fmt(Math.ceil(rem-1e-6));ph=st.k==='hold'?(st.wu?'Aquecimento':'Prenda'):st.k==='one'?'Uma respiração':st.k==='relax'?'Relaxe':st.k==='scan'?'Relaxe o corpo':'Respire';
+    if(!hold){const nx=S.steps[S.i+1],cy=ST.inh+ST.exh,q=e%cy,inn=q<ST.inh,f=inn?q/ST.inh:1-(q-ST.inh)/ST.exh,s=.5-.5*Math.cos(Math.PI*f);pr=46+32*s;po=.1+.14*s;
+      sub=st.k==='one'?'Solte e encha uma vez':nx&&(nx.k==='hold'||nx.k==='max')&&rem<=8?'Solte todo o ar e encha os pulmões':st.k==='scan'?SCAN[Math.min(SCAN.length-1,Math.floor(e/(st.d/SCAN.length)))]:(inn?'inspire':'solte devagar')}}
+  if(hold)sub=S.c1!=null?'1ª contração '+fmt(S.c1)+' · '+S.cn+(S.cn>1?' contrações':' contração'):'Toque em Contração na primeira';
+  if(st.k==='max'&&ST.rp)sub+=' · RP '+fmt(ST.rp);
+  if(S.paused){ph='Pausado'}
+  $('#arc').setAttribute('stroke-dashoffset',(C*(1-p)).toFixed(1));const pc=$('#pace');pc.setAttribute('r',pr.toFixed(1));pc.style.opacity=po;
+  $('#sPh').textContent=ph;$('#sT').textContent=big;$('#sSub').textContent=sub;
+  const h=st.r?st:S.steps.slice(S.i).find(x=>x.k==='hold');$('#sRound').textContent=st.k==='sun'?(st.last?'Saudação ao sol':st.of>1?'Saudação ao sol · rodada '+st.r+' de '+st.of:'Saudação ao sol'):st.k==='max'?'Apneia máxima':h?(h.wu?'Aquecimento ':'Rodada ')+h.r+' de '+h.of:'';
+  $('#sNext').textContent=nextLabel();
+  const gi=S.gi[S.i],G=S.g[gi],seg=$('#sStrip').children[gi];
+  if(seg){const f=Math.min(1,Math.max(0,(S.offs[S.i]+Math.min(e,S.ds[S.i])-G.s)/G.d));$('#mk').style.left=(seg.offsetLeft+seg.offsetWidth*f).toFixed(1)+'px'}
+  ctl(st)}
+function pause(){if(!S)return;if(S.paused){S.paused=false;S.base=performance.now()}else{S.acc=el();S.paused=true;hush()}const b=$('#pz');if(b)b.textContent=S.paused?'Continuar':'Pausar';draw()}
+function finish(done){clearInterval(IV);IV=null;
+  if(!done){const cur=S.steps[S.i];if(cur&&cur.k==='max')S.rec.push({k:'max',d:0,a:Math.round(el()),c:S.c1,n:S.cn,wu:0,full:true});hush()}
+  else if(S.type==='leve'){tone(SND.end);say('Fim. Bom descanso.')}
+  else{tone(SND.end);buzz([120,80,120]);say('Respire. Recuperação. Fim da sessão.')}
+  try{WL&&WL.release()}catch(e){}WL=null;$('#sess').hidden=true;
+  const hs=S.rec.filter(r=>!r.wu).map(r=>({k:r.k,d:r.d,a:r.a,c:r.c==null?null:r.c,n:r.n||0,full:!!r.full}));
+  const en={id:'e'+Date.now().toString(36),ts:Date.now(),type:S.type,rp:S.rp,ex:S.ex,holds:hs,total:S.steps.filter(x=>x.k==='hold'&&!x.wu).length,done:!!done};
+  const spent=(Date.now()-S.started)/1000;S=null;
+  if(!done&&!hs.length&&spent<60)return;
+  LASTE=en;saveEntry(en);summary(en)}
+function summary(en){const t=en.type;let h;
+  if(t==='max'){const m=en.holds.find(r=>r.k==='max');
+    if(m){const better=!ST.rp||m.a>ST.rp;h=`<h3>Teste máximo</h3><div class="big3">${fmt(m.a)}</div><p class="mute">${m.c!=null?'1ª contração em '+fmt(m.c)+' · '+m.n+(m.n>1?' contrações. ':' contração. '):''}${ST.rp?'RP anterior: '+fmt(ST.rp)+'.':''}</p>`+
+      (better?`<button class="btn pri w" data-a="setrp" data-t="${m.a}">Salvar como meu RP</button>`:`<p class="mute small">Abaixo do seu RP; as tabelas continuam com ${fmt(ST.rp)}.</p><button class="btn w" data-a="setrp" data-t="${m.a}">Usar este tempo como RP</button>`)}
+    else h=`<h3>Teste encerrado</h3><p class="mute">A apneia máxima não começou, então nada mudou no seu RP.</p>`}
+  else{h=`<h3>${T[t].n} ${en.done?'concluída':'encerrada'}</h3><p>${esc(summ(en))}</p>`;
+    if(en.holds.length)h+=`<div class="pills">${en.holds.map(r=>`<span class="pill${r.full?' h':''}">${fmt(r.a)}${r.c!=null?' · 1ª '+fmt(r.c):''}</span>`).join('')}</div>`;
+    if(t!=='leve')h+=`<p class="mute small">Como foi?</p><div class="row"><button class="btn" data-a="feel" data-t="ok">Confortável</button><button class="btn" data-a="feel" data-t="hard">Difícil</button><button class="btn" data-a="feel" data-t="fail">Não fechei</button></div>`}
+  sheet(h+'<button class="btn w" data-a="close">Fechar</button>')}
+
+/* sheets */
+function sheet(h){$('#sheet').innerHTML=h;$('#modal').hidden=false;const f=$('#sheet').querySelector('button,input');if(f)f.focus({preventScroll:true})}
+function closeSheet(){$('#modal').hidden=true}
+function gate(type){if(type==='leve'){start(type);return}
+  const items=(ST.sun?['Tenho espaço para a saudação ao sol, em pé']:[]).concat(['Vou fazer as apneias deitado ou reclinado, fora da água','Vou respirar calmo, sem hiperventilar','Sem clipe nasal, com os pulmões cheios']).concat(type==='o2'||type==='max'?['Tem alguém por perto durante a sessão']:[]);
+  sheet(`<h3>Antes de começar</h3><p class="mute">${T[type].n} · ${metaTxt(type)}</p>${items.map(t=>`<label class="chk"><input type="checkbox" class="g"><span>${t}</span></label>`).join('')}<p class="warn">Pare se sentir formigamento, visão em túnel, confusão ou tremores.</p><button class="btn pri w" id="beginBtn" data-a="begin" data-t="${type}" disabled>Começar</button><button class="btn w" data-a="close">Cancelar</button>`)}
+function settings(){sheet(`<h3>Ajustes</h3>
+  <div class="fld"><span>Recorde pessoal</span><div class="tm"><input id="fRPm" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="2" aria-label="Minutos" value="${ST.rp?Math.floor(ST.rp/60):''}"><span>min</span><input id="fRPs" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="00" aria-label="Segundos" value="${ST.rp?pad(ST.rp%60):''}"><span>seg</span></div></div>
+  <label class="fld"><span>Início do plano (define a semana e a fase)</span><input id="fStart" type="date" value="${esc(ST.start)}"></label>
+  <div class="row"><label class="fld" style="flex:1"><span>Inspirar (s)</span><input id="fIn" type="number" min="2" max="8" value="${ST.inh}"></label><label class="fld" style="flex:1"><span>Soltar (s)</span><input id="fEx" type="number" min="3" max="16" value="${ST.exh}"></label></div>
+  <label class="fld"><span>Saudação ao sol antes do treino</span><select id="fSun">${[[0,'Desligada'],[1,'1 rodada, 12 posturas'],[2,'2 rodadas, direita e esquerda']].map(([v,t])=>`<option value="${v}"${ST.sun===v?' selected':''}>${t}</option>`).join('')}</select></label>
+  <label class="fld"><span>Segundos por postura na saudação</span><input id="fSunS" type="number" min="4" max="12" value="${ST.sunS}"></label>
+  <label class="chk"><input type="checkbox" id="fSnd" ${ST.snd?'checked':''}><span>Bipes</span></label>
+  <label class="chk"><input type="checkbox" id="fVoz" ${ST.voz?'checked':''}><span>Voz: prenda, respire, contagem</span></label>
+  <label class="chk"><input type="checkbox" id="fVib" ${ST.vib?'checked':''}><span>Vibração (em celulares que permitem)</span></label>
+  <label class="fld"><span>Voz</span><select id="fVz">${VZ.map(([v,t])=>`<option value="${v}"${(ST.vz||'buttery')===v?' selected':''}>${t}</option>`).join('')}</select></label>
+  <label class="fld"><span>Voz do celular (funciona sem internet)</span><select id="fLv"><option value="">Automática: a melhor em português</option>${ptVoices().map(v=>`<option value="${esc(v.name)}"${ST.lv===v.name?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
+  <p class="mute small">A voz funciona sem internet. Para uma voz melhor, baixe no iPhone uma voz Aprimorada ou Premium em Ajustes &gt; Acessibilidade &gt; Conteúdo Falado &gt; Vozes &gt; Português (Brasil) e escolha aqui.</p>
+  <button class="btn w" data-a="testsnd">Testar som e voz</button>
+  <p class="warn" id="fErr" hidden></p>
+  <button class="btn pri w" data-a="saveset">Salvar</button>
+  <button class="btn w" data-a="wipe">Apagar meus dados</button>
+  <p class="mute small">${whereTxt()}</p>`)}
+function parseT(v){v=v.trim();if(!v)return null;let m=v.match(/^(\d{1,2})[:.,](\d{1,2})$/);if(m&&+m[2]<60)return +m[1]*60+ +m[2];m=v.match(/^\d{1,4}$/);if(m)return +v;return NaN}
+function saveSet(){const err=$('#fErr'),mm=$('#fRPm').value.trim(),ss=$('#fRPs').value.trim();let rp=null;
+  if(mm||ss){if(!/^\d{0,2}$/.test(mm)||!/^\d{0,2}$/.test(ss)||+ss>59){err.textContent='Use só números: minutos e segundos (0 a 59).';err.hidden=false;return}
+    rp=(+mm||0)*60+(+ss||0);if(rp<15||rp>900){err.textContent='O recorde precisa ficar entre 0:15 e 15:00.';err.hidden=false;return}}
+  const vz=$('#fVz').value;ST.vz='device';ST.lv=$('#fLv').value||'';pickVoice();
+  const sd=$('#fStart').value;if(/^\d{4}-\d{2}-\d{2}$/.test(sd))ST.start=sd;
+  ST.inh=Math.min(8,Math.max(2,Math.round(+$('#fIn').value||4)));ST.exh=Math.min(16,Math.max(3,Math.round(+$('#fEx').value||8)));
+  const sv=+$('#fSun').value;ST.sun=[0,1,2].includes(sv)?sv:1;ST.sunS=Math.min(12,Math.max(4,Math.round(+$('#fSunS').value||6)));
+  ST.snd=$('#fSnd').checked;ST.voz=$('#fVoz').checked;ST.vib=$('#fVib').checked;
+  closeSheet();if(rp&&rp!==ST.rp){setRP(rp);toast('RP '+fmt(rp)+'. Tabelas atualizadas.')}else{saveState();toast('Ajustes salvos')}}
+
+/* events */
+const VIEWS=['hoje','treinos','registro','guia'];
+function show(v){if(!VIEWS.includes(v))v='hoje';VIEWS.forEach(n=>{$('#v-'+n).hidden=n!==v});document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.t===v)));$('#main').scrollTop=0;if(v==='registro')drawChart()}
+document.addEventListener('click',e=>{if(e.target.id==='modal'){closeSheet();return}const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,t=b.dataset.t;
+  if(a==='tab'){if(location.hash!=='#'+t)location.hash=t;else show(t)}
+  else if(a==='go')gate(t);
+  else if(a==='begin'){closeSheet();start(t)}
+  else if(a==='close')closeSheet();
+  else if(a==='settings')settings();
+  else if(a==='saveset')saveSet();
+  else if(a==='testsnd'){audio();tone(SND.hold,1);const f=$('#fVz'),g=$('#fLv');say('Prenda. Agora, respire calmo pela barriga.',1,f?f.value:'',g?g.value:undefined);setTimeout(()=>tone(SND.br,1),1500)}
+  else if(a==='off'){ST.off=Math.max(-30,Math.min(120,ST.off+Number(t)));ST.streak=0;saveState()}
+  else if(a==='contr'&&S){const e2=el();if(S.c1==null)S.c1=Math.round(e2);S.cn++;buzz(30);draw()}
+  else if(a==='soltei'&&S)next(true);
+  else if(a==='skip'&&S)next(false);
+  else if(a==='skipsun'&&S){const j=S.steps.findIndex(x=>x.k!=='sun');if(j>S.i){S.i=j-1;next(false);say('Deite-se e respire calmo.')}}
+  else if(a==='pause')pause();
+  else if(a==='end'&&S)finish(false);
+  else if(a==='setrp'){setRP(Number(t));closeSheet();toast('Novo RP: '+fmt(Number(t))+'. Tabelas atualizadas.')}
+  else if(a==='feel'&&LASTE){LASTE.feel=t;let msg='Registrado';if(LASTE.type==='co2'){if(t==='ok'){ST.streak++;if(ST.streak>=2){ST.off+=10;ST.streak=0;msg='Próxima CO2 com apneia 10 s maior'}}else if(t==='hard')ST.streak=0;else{ST.off=Math.max(-30,ST.off-10);ST.streak=0;msg='Próxima CO2 com apneia 10 s menor'}saveState()}saveEntry(LASTE);closeSheet();toast(msg)}
+  else if(a==='del')sheet(`<h3>Apagar esta sessão?</h3><p class="mute">Ela sai do registro e não volta.</p><button class="btn hot w" data-a="delok" data-t="${esc(t)}">Apagar</button><button class="btn w" data-a="close">Cancelar</button>`);
+  else if(a==='delok'){delEntry(t);closeSheet()}
+  else if(a==='wipe')sheet(`<h3>Apagar todos os dados?</h3><p class="mute">Recorde, ajustes e todas as sessões. Não dá para desfazer.</p><button class="btn hot w" data-a="wipeok">Apagar tudo</button><button class="btn w" data-a="close">Cancelar</button>`);
+  else if(a==='wipeok'){const ids=LOG.map(x=>x.id);if(DB)ids.forEach(id=>{WQ=WQ.then(()=>DB.doc(L()+'/'+id).delete()).catch(()=>{})});LOG=[];ST={...DEF,del:[...(ST.del||[]),...ids].slice(-300)};saveState();closeSheet();toast('Dados apagados')}
+  else if(a==='copy'){const txt=LOG.map(x=>dt(x.ts)+' · '+(T[x.type]?T[x.type].n:x.type)+' · '+summ(x)+(x.feel&&FEEL[x.feel]?' · '+FEEL[x.feel]:'')).join('\n')||'Sem sessões';try{navigator.clipboard.writeText(txt).then(()=>toast('Registro copiado'),()=>toast('Não foi possível copiar'))}catch(err){toast('Não foi possível copiar')}}
+});
+document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('g')){const ok=[...document.querySelectorAll('.g')].every(x=>x.checked);const b=$('#beginBtn');if(b)b.disabled=!ok}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeSheet()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S)lock();else render()}});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+render();show(location.hash.slice(1));if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+Treino de apneia - versão para instalar no iPhone
+
+1. Crie uma conta gratuita em github.com.
+2. Crie um repositório público chamado apneia (botão + > New repository).
+3. No repositório, toque em "uploading an existing file" e envie TODOS os arquivos desta pasta
+   (index.html, sw.js, manifest.webmanifest e os três icon-*.png). Depois toque em Commit changes.
+4. Vá em Settings > Pages. Em Source escolha "Deploy from a branch", depois a branch main e a pasta / (root). Salve.
+5. Espere 1 ou 2 minutos. O endereço fica: https://SEU-USUARIO.github.io/apneia/
+6. Abra esse endereço no Safari, toque em Compartilhar > Adicionar à Tela de Início > Adicionar.
+7. Abra o app pelo ícone uma vez com internet. Depois disso ele funciona sem internet.
+
+Seus dados (recorde e sessões) ficam salvos só no iPhone, dentro do app.
